@@ -14,13 +14,6 @@ jobs:
       issues: write
       
     steps:
-      # Check out the repository code
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 2
-
       - name: Check if PR only modifies Contributors.md
         id: is_only_contributors_file_changed
         run: |
@@ -32,7 +25,7 @@ jobs:
 
           echo "files_changed=$FILES_CHANGED" >> $GITHUB_ENV
           
-          if [[ "${FILES_CHANGED// /}" == "Contributors.md" ]]; then
+          if [[ "$FILES_CHANGED" == "Contributors.md" ]]; then
 
             echo "only_contributors=true" >> $GITHUB_ENV
           else
@@ -69,7 +62,11 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: context.issue.number,
-               merge_method: "squash"
+              // Pin the merge to the head that was validated above. If the PR
+              // branch was updated since, the merge fails with 409 instead of
+              // merging unreviewed code.
+              sha: context.payload.pull_request.head.sha,
+              merge_method: "squash"
              })
 
             // Check if the merge was successful by checking the status code of the response
